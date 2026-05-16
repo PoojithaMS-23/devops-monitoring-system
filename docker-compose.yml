@@ -1,18 +1,43 @@
-version: '3'
-
 services:
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: monitoring_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
   backend:
     build: ./backend
+    container_name: backend
+    restart: always
     ports:
       - "8000:8000"
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://admin:password@postgres:5432/monitoring_db
 
   frontend:
     build: ./frontend
+    container_name: frontend
+    restart: always
     ports:
       - "3000:3000"
+    depends_on:
+      - backend
 
   monitoring-agent:
     build: ./monitoring-agent
+    container_name: monitoring-agent
+    restart: always
     depends_on:
       - backend
+
+volumes:
+  postgres_data:

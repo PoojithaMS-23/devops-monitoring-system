@@ -1,10 +1,30 @@
-from fastapi import FastAPI
+import logging
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
-app = FastAPI()
+import models
+import database
+from routers import metrics, ws
 
-metrics = {}
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
 
+# Create database tables
+try:
+    models.Base.metadata.create_all(bind=database.engine)
+    logger.info("Database tables created successfully.")
+except SQLAlchemyError as e:
+    logger.error(f"Failed to connect to the database. Make sure PostgreSQL is running. Error: {e}")
+
+app = FastAPI(title="Distributed DevOps Monitoring Platform API")
+
+# Configure CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -13,16 +33,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Exception Handler for Database Errors
+@app.exception_handler(SQLAlchemyError)
+async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
+    logger.error(f"Database error: {exc}")
+    return JSONResponse(
+        status_code=500,
+        content={"message": "Internal Server Error related to the database."},
+    )
+
+# Include Routers
+app.include_router(metrics.router)
+app.include_router(ws.router)
+
 @app.get("/")
-def home():
-    return {"message": "Backend Running"}
-
-@app.post("/metrics")
-def receive_metrics(data: dict):
-    global metrics
-    metrics = data
-    return {"status": "received"}
-
-@app.get("/metrics")
-def get_metrics():
-    return metrics
+def root():
+    return {"message": "Welcome to the DevOps Monitoring Platform API"}
