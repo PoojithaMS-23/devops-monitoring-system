@@ -132,7 +132,7 @@ function App() {
       <div style={darkThemeStyles.header}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <Server size={32} color="#3b82f6" />
-          <h1 style={{ margin: 0, fontSize: "28px", fontWeight: "700" }}>DevOps Monitoring Platform</h1>
+          <h1 style={{ margin: 0, fontSize: "28px", fontWeight: "700" }}>DevOps Analytics Dashboard</h1>
         </div>
         <div style={darkThemeStyles.statusBadge}>
           <div style={{
